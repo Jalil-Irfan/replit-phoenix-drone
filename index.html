@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bharath Drone Academy — Master the Future of Aviation</title>
+  <meta name="description" content="Drone training by Bharath Ram — Industry pro. Courses, workshops & hands-on training." />
+
+  <!-- Three.js CDN -->
+  <script src="https://unpkg.com/three@0.152.2/build/three.min.js"></script>
+  <script src="https://unpkg.com/three@0.152.2/examples/js/controls/OrbitControls.js"></script>
+
+  <style>
+    :root{
+      --bg:#060617; --panel:#0b1220; --accent:#2bed9b; --muted:#aab3c8; --glass: rgba(255,255,255,0.04);
+      --glass-2: rgba(255,255,255,0.02);
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,#03040a 0%, #07102a 60%);color:#e6eef6}
+    a{color:var(--accent);text-decoration:none}
+
+    /* Layout */
+    header{position:fixed;left:0;right:0;top:0;z-index:60;backdrop-filter: blur(6px);background:linear-gradient(180deg, rgba(7,16,42,0.6), rgba(7,16,42,0.18));border-bottom:1px solid rgba(255,255,255,0.03)}
+    .nav{max-width:1200px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;padding:12px 20px}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,#00E5B4,#00C2FF);display:grid;place-items:center;color:#021018;font-weight:700}
+    nav ul{display:flex;gap:18px;align-items:center;margin:0;padding:0;list-style:none}
+    .btn{background:linear-gradient(90deg,var(--accent),#00c2ff);padding:10px 16px;border-radius:10px;color:#021018;font-weight:600;border:none;cursor:pointer}
+    .ghost{padding:8px 12px;border-radius:10px;background:transparent;border:1px solid rgba(255,255,255,0.04)}
+
+    /* Hero */
+    .hero{min-height:100vh;display:grid;grid-template-columns:1fr 520px;gap:40px;align-items:center;max-width:1200px;margin:120px auto 40px;padding:0 20px}
+    .hero-left{padding-right:8px}
+    h1{font-size: clamp(28px, 4.2vw, 46px);line-height:1.02;margin:0}
+    p.lead{color:var(--muted);margin-top:14px;font-size:16px}
+    .kpis{display:flex;gap:18px;margin-top:22px}
+    .kpi{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:14px 18px;border-radius:12px;min-width:110px}
+    .kpi strong{display:block;font-size:20px}
+
+    .hero-cta{display:flex;gap:12px;margin-top:28px}
+
+    /* Right: 3D canvas card */
+    .card-3d{position:relative;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:18px;padding:14px;border:1px solid rgba(255,255,255,0.04);height:520px}
+    #three-canvas{width:100%;height:100%;display:block;border-radius:12px;overflow:hidden}
+    .card-overlay{position:absolute;left:18px;bottom:18px;background:var(--glass);padding:8px 10px;border-radius:10px;font-size:13px;color:var(--muted);backdrop-filter: blur(6px)}
+
+    /* Sections */
+    section{max-width:1200px;margin:40px auto;padding:0 20px}
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+    .panel{background:var(--panel);padding:18px;border-radius:12px;border:1px solid rgba(255,255,255,0.03)}
+
+    /* Courses */
+    .courses{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+    .course{display:flex;gap:12px;align-items:flex-start;padding:16px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.015), transparent)}
+    .course .tag{background:rgba(255,255,255,0.03);padding:8px;border-radius:8px;font-weight:700}
+
+    /* Gallery */
+    .masonry{column-count:3;column-gap:14px}
+    .masonry img{width:100%;border-radius:10px;margin-bottom:14px;display:block}
+
+    /* Contact */
+    .contact{display:flex;gap:20px;align-items:flex-start}
+    form{flex:1;display:grid;gap:10px}
+    input,textarea,select{background:var(--glass-2);border:1px solid rgba(255,255,255,0.03);padding:12px;border-radius:10px;color:inherit}
+
+    /* Animations & small screens */
+    @media (max-width:1000px){.hero{grid-template-columns:1fr;align-items:start;margin-top:100px}.card-3d{height:360px}.masonry{column-count:2}}
+    @media (max-width:600px){.kpis{flex-direction:column}.masonry{column-count:1}.nav ul{display:none}.brand .title{display:none}.hero{margin-top:90px;padding:0 14px}}
+
+    /* subtle floating */
+    .float{animation:floating 6s ease-in-out infinite}
+    @keyframes floating{0%{transform:translateY(0)}50%{transform:translateY(-14px)}100%{transform:translateY(0)}}
+
+    /* CTA pulse */
+    .btn:active{transform:translateY(2px)}
+    .pulse{position:relative}
+    .pulse::after{content:'';position:absolute;left:-8px;right:-8px;top:-8px;bottom:-8px;border-radius:14px;opacity:0;box-shadow:0 0 40px rgba(46,237,155,0.12);animation:pulse 2.8s infinite}
+    @keyframes pulse{0%{opacity:0.4;transform:scale(0.98)}60%{opacity:0}100%{opacity:0}}
+
+    /* small helpers */
+    .muted{color:var(--muted)}
+    .center{display:grid;place-items:center}
+
+    /* Footer */
+    footer{padding:28px 20px;border-top:1px solid rgba(255,255,255,0.02);margin-top:40px}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <div class="brand">
+        <div class="logo">BR</div>
+        <div>
+          <div style="font-weight:700">Bharath Drone Academy</div>
+          <div style="font-size:12px;color:var(--muted)">Industry Pilot • Trainer • Workshop Lead</div>
+        </div>
+      </div>
+      <nav>
+        <ul>
+          <li><a href="#courses">Courses</a></li>
+          <li><a href="#gallery">Gallery</a></li>
+          <li><a href="#achieve">Achievements</a></li>
+          <li><button class="ghost" id="open-book">Book a Demo</button></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-left">
+        <div class="badge muted">12+ years • 3,000+ students trained</div>
+        <h1 class="float">Master the Future of Aviation — Learn to Fly Drones with Confidence</h1>
+        <p class="lead">Join hands-on courses led by Bharath Ram — pilot, trainer and aviation enthusiast. Beginner to pro courses, college workshops, and corporate training.</p>
+
+        <div class="kpis">
+          <div class="kpi"><strong id="count-students">3,000+</strong><span class="muted">Students Trained</span></div>
+          <div class="kpi"><strong id="count-workshops">200+</strong><span class="muted">College Workshops</span></div>
+          <div class="kpi"><strong>12 yrs</strong><span class="muted">Aviation Experience</span></div>
+        </div>
+
+        <div class="hero-cta">
+          <button class="btn pulse" id="start-learning">Start Learning</button>
+          <button class="ghost" id="see-courses">See Courses</button>
+        </div>
+
+        <div style="margin-top:26px;color:var(--muted);font-size:14px">Trusted by engineering colleges across Tamil Nadu. <a href="#achieve">See achievements</a></div>
+      </div>
+
+      <div class="card-3d">
+        <canvas id="three-canvas"></canvas>
+        <div class="card-overlay">Interactive Drone — rotate / zoom</div>
+      </div>
+    </section>
+
+    <section id="courses">
+      <h2>Courses & Training</h2>
+      <div class="courses" style="margin-top:12px">
+        <div class="panel course">
+          <div style="flex:0 0 68px">
+            <div class="tag">Beginner</div>
+          </div>
+          <div>
+            <div style="font-weight:700">Drone Pilot Basics</div>
+            <div class="muted" style="margin-top:8px">Safety, basics of flight and hands-on practice. 8 hours (2-day) workshop.</div>
+          </div>
+        </div>
+
+        <div class="panel course">
+          <div style="flex:0 0 68px">
+            <div class="tag">Pro</div>
+          </div>
+          <div>
+            <div style="font-weight:700">Professional Drone Pilot Certification</div>
+            <div class="muted" style="margin-top:8px">Advanced navigation, mapping, agriculture & industrial use-cases with certification.</div>
+          </div>
+        </div>
+
+        <div class="panel course">
+          <div style="flex:0 0 68px">
+            <div class="tag">Creative</div>
+          </div>
+          <div>
+            <div style="font-weight:700">Aerial Photography & Videography</div>
+            <div class="muted" style="margin-top:8px">Cinematic flying, camera settings and post tips to shoot reels & portfolios.</div>
+          </div>
+        </div>
+
+        <div class="panel course">
+          <div style="flex:0 0 68px">
+            <div class="tag">Institution</div>
+          </div>
+          <div>
+            <div style="font-weight:700">Workshops for Colleges & Schools</div>
+            <div class="muted" style="margin-top:8px">Custom hands-on 1-day and multi-day sessions for students and faculty.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="achieve">
+      <h2>Achievements & Collaborations</h2>
+      <div class="grid" style="margin-top:12px">
+        <div class="panel">
+          <div style="font-weight:700">Saveetha Engineering College</div>
+          <div class="muted" style="margin-top:8px">Single-handedly trained 200+ students during an intensive hands-on program.</div>
+        </div>
+        <div class="panel">
+          <div style="font-weight:700">Karunya University</div>
+          <div class="muted" style="margin-top:8px">Workshop on Drone Technology & applications to rural/agri use-cases.</div>
+        </div>
+        <div class="panel">
+          <div style="font-weight:700">Rajalakshmi Engineering College</div>
+          <div class="muted" style="margin-top:8px">Guest lecture on drone applications & career pathways.</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="gallery">
+      <h2>Gallery</h2>
+      <div class="masonry" style="margin-top:12px">
+        <img src="https://images.unsplash.com/photo-1508610048659-a06b669e3321?q=80&w=1080&auto=format&fit=crop&ixlib=rb-4.0.3&s=placeholder" alt="drone1"/>
+        <img src="https://images.unsplash.com/photo-1517061494862-9fda3bb7d7b9?q=80&w=1080&auto=format&fit=crop&ixlib=rb-4.0.3&s=placeholder" alt="drone2"/>
+        <img src="https://images.unsplash.com/photo-1526772662000-3f88f10405ff?q=80&w=1080&auto=format&fit=crop&ixlib=rb-4.0.3&s=placeholder" alt="drone3"/>
+        <img src="https://images.unsplash.com/photo-1470115636492-6d2b56f91477?q=80&w=1080&auto=format&fit=crop&ixlib=rb-4.0.3&s=placeholder" alt="drone4"/>
+        <img src="https://images.unsplash.com/photo-1508610026631-4be9b8b2a6f2?q=80&w=1080&auto=format&fit=crop&ixlib=rb-4.0.3&s=placeholder" alt="drone5"/>
+      </div>
+    </section>
+
+    <section id="contact">
+      <h2>Contact & Booking</h2>
+      <div class="contact" style="margin-top:12px">
+        <form onsubmit="return false">
+          <input placeholder="Full name" required />
+          <input placeholder="Email" type="email" required />
+          <input placeholder="Phone" />
+          <select>
+            <option>Interested In: Beginner / Pro / Workshop</option>
+            <option>Beginner</option>
+            <option>Professional</option>
+            <option>College Workshop</option>
+          </select>
+          <textarea rows="4" placeholder="Message (date/location etc)"></textarea>
+          <div style="display:flex;gap:10px">
+            <button class="btn">Send Message</button>
+            <button class="ghost" id="open-whatsapp">WhatsApp</button>
+          </div>
+        </form>
+
+        <div style="width:320px">
+          <div class="panel" style="margin-bottom:12px">
+            <div style="font-weight:700">Quick Contact</div>
+            <div class="muted" style="margin-top:8px">Email: contact@droneacademy.in<br/>WhatsApp: +91-XXXXXXXXXX</div>
+          </div>
+
+          <div class="panel">
+            <div style="font-weight:700">Why Choose Bharath?</div>
+            <div class="muted" style="margin-top:8px">Hands-on training, industry experience, student-first approach and college-friendly workshops.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div style="max-width:1200px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 20px;flex-wrap:wrap">
+        <div>© 2025 Bharath Drone Academy</div>
+        <div class="muted">Taking Flight Beyond Limits</div>
+        <div style="display:flex;gap:12px"><a href="#">Privacy</a><a href="#">Terms</a></div>
+      </div>
+    </footer>
+  </main>
+
+  <!-- Booking Modal (simple) -->
+  <div id="modal" style="position:fixed;inset:0;background:rgba(0,0,0,0.6);display:none;place-items:center;z-index:80">
+    <div style="background:linear-gradient(180deg,#071229,#061026);padding:18px;border-radius:14px;min-width:320px;border:1px solid rgba(255,255,255,0.04)">
+      <div style="display:flex;justify-content:space-between;align-items:center"><strong>Book a Demo Class</strong><button id="close-modal" class="ghost">Close</button></div>
+      <div style="margin-top:12px">This modal is a demo — connect on WhatsApp or Email to finalize bookings.</div>
+      <div style="margin-top:12px;display:flex;gap:10px"><input placeholder="Your name" style="flex:1"/><button class="btn">Request</button></div>
+    </div>
+  </div>
+
+  <script>
+    // Smooth scroll for anchor links
+    document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click', e=>{
+      e.preventDefault();document.querySelector(a.getAttribute('href')).scrollIntoView({behavior:'smooth'});
+    }))
+
+    // Modal
+    document.getElementById('open-book').addEventListener('click',()=>document.getElementById('modal').style.display='grid');
+    document.getElementById('close-modal').addEventListener('click',()=>document.getElementById('modal').style.display='none');
+
+    // WhatsApp button
+    document.getElementById('open-whatsapp').addEventListener('click',()=>{
+      window.open('https://wa.me/91XXXXXXXXXX?text=Hi%20Bharath%20-%20I%27m%20interested%20in%20your%20drone%20courses','_blank')
+    })
+
+    // Counters (subtle animation)
+    function animateCount(id, target){
+      const el = document.getElementById(id); let cur=0; const step=Math.max(1, Math.floor(target/60));
+      const t = setInterval(()=>{cur+=step; if(cur>=target){cur=target; clearInterval(t)} el.innerText = cur + (id==='count-students'?'+':'');},16)
+    }
+    animateCount('count-students',3000);
+    animateCount('count-workshops',200);
+
+    // THREE.js scene: simple stylized drone
+    (function(){
+      const canvas = document.getElementById('three-canvas');
+      const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(35,1,0.1,1000);
+      camera.position.set(0,1.6,3.6);
+
+      // resize
+      function resize(){
+        const w = canvas.clientWidth; const h = canvas.clientHeight;
+        if(canvas.width !== w || canvas.height !== h){
+          renderer.setSize(w,h,false);
+          camera.aspect = w/h; camera.updateProjectionMatrix();
+        }
+      }
+
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.outputEncoding = THREE.sRGBEncoding;
+
+      // lights
+      const hemi = new THREE.HemisphereLight(0xffffff,0x222222,0.9);
+      scene.add(hemi);
+      const dir = new THREE.DirectionalLight(0xffffff,0.9); dir.position.set(4,6,2); scene.add(dir);
+
+      // drone group
+      const drone = new THREE.Group();
+
+      // body
+      const bodyGeom = new THREE.SphereGeometry(0.28,32,32);
+      const bodyMat = new THREE.MeshStandardMaterial({metalness:0.6,roughness:0.2,color:0x0cc8a0});
+      const body = new THREE.Mesh(bodyGeom, bodyMat); body.position.y = 0.1; drone.add(body);
+
+      // arms
+      const armMat = new THREE.MeshStandardMaterial({color:0x081124,metalness:0.5,roughness:0.35});
+      for(let i=0;i<4;i++){
+        const angle = (i/4)*Math.PI*2;
+        const arm = new THREE.BoxGeometry(0.08,0.04,0.9);
+        const mesh = new THREE.Mesh(arm, armMat);
+        mesh.position.set(Math.sin(angle)*0.55,0.06, Math.cos(angle)*0.55);
+        mesh.rotation.y = angle;
+        drone.add(mesh);
+
+        // propeller hub
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,0.08,24), new THREE.MeshStandardMaterial({color:0x111827}));
+        hub.position.copy(mesh.position); hub.position.y += 0.02; hub.rotation.x = Math.PI/2; drone.add(hub);
+
+        // propeller (simple plane)
+        const bladeGeom = new THREE.BoxGeometry(0.22,0.01,0.6);
+        const blade = new THREE.Mesh(bladeGeom, new THREE.MeshStandardMaterial({color:0x0f1724,transparent:true,opacity:0.95}));
+        blade.position.copy(hub.position); blade.position.y += 0.02; blade.rotation.y = angle; blade.userData={spinSpeed: (i%2?1:-1)*0.25};
+        drone.add(blade);
+      }
+
+      // skid
+      const skidGeom = new THREE.TorusGeometry(0.38,0.02,8,64);
+      const skid = new THREE.Mesh(skidGeom,new THREE.MeshStandardMaterial({color:0x02111a})); skid.rotation.x = Math.PI/2; skid.position.y = -0.12; drone.add(skid);
+
+      scene.add(drone);
+
+      // ground reflection subtle plane
+      const groundMat = new THREE.MeshStandardMaterial({color:0x041324,metalness:0.1,roughness:0.6});
+      const ground = new THREE.Mesh(new THREE.PlaneGeometry(12,12), groundMat); ground.rotation.x = -Math.PI/2; ground.position.y = -0.6; scene.add(ground);
+
+      // controls
+      const controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enablePan = false; controls.enableDamping = true; controls.minDistance = 1.7; controls.maxDistance = 8; controls.autoRotate = false;
+
+      // subtle hover animation for drone
+      let t=0;
+      function animate(){
+        resize();
+        t += 0.01;
+        drone.position.y = Math.sin(t)*0.06 + 0.02;
+        drone.rotation.y = Math.sin(t*0.25)*0.08;
+
+        // spin blades
+        scene.traverse(obj=>{
+          if(obj.userData && obj.userData.spinSpeed) obj.rotation.y += obj.userData.spinSpeed;
+        })
+
+        controls.update();
+        renderer.render(scene,camera);
+        requestAnimationFrame(animate);
+      }
+      animate();
+
+      // make canvas responsive on load
+      window.addEventListener('resize', ()=>resize());
+    })();
+
+    // small entrance animations when sections visible
+    const io = new IntersectionObserver((entries)=>{
+      entries.forEach(e=>{
+        if(e.isIntersecting) e.target.style.opacity=1, e.target.style.transform='translateY(0)';
+      })
+    },{threshold:0.12});
+    document.querySelectorAll('section, .panel, .course').forEach(el=>{el.style.opacity=0; el.style.transform='translateY(18px)'; el.style.transition='all 650ms cubic-bezier(.2,.9,.3,1)'; io.observe(el)});
+
+    // small keyboard shortcut to open booking (for demo)
+    document.addEventListener('keydown', e=>{ if(e.key==='b') document.getElementById('modal').style.display='grid' })
+  </script>
+</body>
+</html>
